@@ -214,6 +214,11 @@ declare global {
       'player.isShowBluetoothLyric': boolean
 
       /**
+       * 是否在通知栏媒体播放卡片中显示当前歌词
+       */
+      'player.isShowNotificationLyric': boolean
+
+      /**
        * 播放详情页-歌词对齐方式
        */
       'playDetail.style.align': 'center' | 'left' | 'right'
@@ -240,6 +245,11 @@ declare global {
        * 是否启用桌面歌词
        */
       'desktopLyric.enable': boolean
+
+      /**
+       * 是否启用状态栏悬浮歌词
+       */
+      'statusBarLyric.enable': boolean
 
       /**
        * 是否锁定桌面歌词

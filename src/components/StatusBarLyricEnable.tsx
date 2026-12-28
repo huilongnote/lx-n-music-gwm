@@ -1,0 +1,76 @@
+import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
+
+import ConfirmAlert, { type ConfirmAlertType } from '@/components/common/ConfirmAlert'
+
+import { toast } from '@/utils/tools'
+
+import { useI18n } from '@/lang'
+import {
+  checkDesktopLyricOverlayPermission,
+  hideStatusBarLyric,
+  openDesktopLyricOverlayPermissionActivity,
+  showStatusBarLyric,
+} from '@/core/desktopLyric'
+import { updateSetting } from '@/core/common'
+import { ensureNotificationEnabled } from '@/core/player/notificationPermission'
+
+export interface StatusBarLyricEnableType {
+  setEnabled: (enabled: boolean) => void
+}
+
+export default forwardRef<StatusBarLyricEnableType, {}>((props, ref) => {
+  const t = useI18n()
+  const [visible, setVisible] = useState(false)
+  const confirmAlertRef = useRef<ConfirmAlertType>(null)
+
+  useImperativeHandle(ref, () => ({
+    setEnabled(enabled) {
+      void handleChangeEnableStatusBarLyric(enabled)
+    },
+  }))
+
+  const handleShowModal = () => {
+    if (visible) confirmAlertRef.current?.setVisible(true)
+    else {
+      setVisible(true)
+      requestAnimationFrame(() => {
+        confirmAlertRef.current?.setVisible(true)
+      })
+    }
+  }
+  const handleChangeEnableStatusBarLyric = async (isEnable: boolean) => {
+    if (isEnable) {
+      try {
+        await checkDesktopLyricOverlayPermission()
+        await showStatusBarLyric()
+      } catch (err) {
+        console.log(err)
+        handleShowModal()
+      }
+    } else await hideStatusBarLyric()
+    updateSetting({ 'statusBarLyric.enable': isEnable })
+    if (isEnable) void ensureNotificationEnabled(true)
+  }
+
+  const handleTipsCancel = () => {
+    updateSetting({ 'statusBarLyric.enable': false })
+    toast(t('disagree_tip'), 'long')
+  }
+  const handleTipsConfirm = () => {
+    confirmAlertRef.current?.setVisible(false)
+    void openDesktopLyricOverlayPermissionActivity()
+  }
+
+  return visible ? (
+    <ConfirmAlert
+      ref={confirmAlertRef}
+      onCancel={handleTipsCancel}
+      onConfirm={handleTipsConfirm}
+      bgHide={false}
+      closeBtn={false}
+      cancelText={t('disagree')}
+      confirmText={t('agree_go')}
+      text={t('setting_lyric_status_bar_permission_tip')}
+    />
+  ) : null
+})

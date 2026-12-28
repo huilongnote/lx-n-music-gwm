@@ -6,10 +6,13 @@ import { setStop, updateOptions } from '@/plugins/player'
 import { delayUpdateMusicInfo } from '@/plugins/player/playList'
 import playerState from '@/store/player/state'
 import settingState from '@/store/setting/state'
+import { ensureCarMediaCenterWithRetry } from '@/utils/nativeModules/carMedia'
 
 export default async (setting: LX.AppSetting) => {
   const setPlayStatus = () => {
     setIsPlay(true)
+    // 通知/拉起车机多媒体播放器（com.gwm.app.media.union），让它识别本应用的播放会话
+    ensureCarMediaCenterWithRetry()
   }
   const setPauseStatus = () => {
     setIsPlay(false)

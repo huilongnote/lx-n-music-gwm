@@ -20,9 +20,9 @@ import { filterList } from './utils'
 import BackgroundTimer from 'react-native-background-timer'
 import {
   checkIgnoringBatteryOptimization,
-  checkNotificationPermission,
   debounceBackgroundTimer,
 } from '@/utils/tools'
+import { ensureNotificationEnabled } from '@/core/player/notificationPermission'
 import { LIST_IDS } from '@/config/constant'
 import { addListMusics, removeListMusics } from '@/core/list'
 import { addDislikeInfo } from '@/core/dislikeList'
@@ -276,7 +276,7 @@ const debouncePlay = debounceBackgroundTimer((musicInfo: LX.Player.PlayMusic) =>
 // 处理音乐播放
 export const handlePlay = async () => {
   if (!isInitialized()) {
-    await checkNotificationPermission()
+    await ensureNotificationEnabled()
     void checkIgnoringBatteryOptimization()
     await playerInitial({
       volume: settingState.setting['player.volume'],

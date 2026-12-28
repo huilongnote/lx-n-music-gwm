@@ -2,7 +2,7 @@ const defaultSetting: LX.AppSetting = {
   version: '2.0',
   'version.autoCheckUpdate': true,
   'common.isAutoTheme': false,
-  'common.langId': null,
+  'common.langId': 'zh_cn',
   'common.apiSource': '',
   'common.sourceNameType': 'alias',
   'common.shareType': 'system',
@@ -49,7 +49,9 @@ const defaultSetting: LX.AppSetting = {
   'player.isShowLyricRoma': false,
   'player.isShowNotificationImage': true,
   'player.isS2t': true,
-  'player.isShowBluetoothLyric': false,
+  // 车机/媒体卡片以标题显示当前歌词行（歌名 - 歌手 作为副标题），默认开启
+  'player.isShowBluetoothLyric': true,
+  'player.isShowNotificationLyric': true,
 
   'playDetail.isCoverSpin': true,
   // 详情页停留位置对所有歌曲生效：0 封面，1 歌词。
@@ -74,6 +76,8 @@ const defaultSetting: LX.AppSetting = {
   'desktopLyric.style.lyricUnplayColor': 'rgba(255, 255, 255, 1)',
   'desktopLyric.style.lyricPlayedColor': 'rgba(7, 197, 86, 1)',
   'desktopLyric.style.lyricShadowColor': 'rgba(0, 0, 0, 0.6)',
+
+  'statusBarLyric.enable': false,
 
   'search.isShowHotSearch': false,
   'search.isShowHistorySearch': true,

@@ -4,9 +4,16 @@ import BackgroundTimer from 'react-native-background-timer'
 import { defaultUrl } from '@/config'
 // import { action as playerAction } from '@/store/modules/player'
 import settingState from '@/store/setting/state'
+import playerState from '@/store/player/state'
 
 
 const list: LX.Player.Track[] = []
+
+// 当前通知栏 / 状态栏 / 蓝牙歌词正在显示的歌词行
+const notificationLyric = {
+  line: '',
+  musicId: null as string | null,
+}
 
 const defaultUserAgent = 'Mozilla/5.0 (Linux; Android 10; Pixel 3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.79 Mobile Safari/537.36'
 const wyStreamHeaders = {
@@ -141,21 +148,21 @@ export const getCurrentTrack = async () => {
   return list[currentTrackIndex]
 }
 
-export const updateMetaData = async (musicInfo: LX.Player.MusicInfo, isPlay: boolean, lyric?: string, force = false) => {
+export const updateMetaData = async (musicInfo: LX.Player.MusicInfo, isPlay: boolean, _lyric?: string, force = false) => {
   if (!force && isPlay == state.isPlaying) {
     const duration = await TrackPlayer.getDuration()
     if (state.prevDuration != duration) {
       state.prevDuration = duration
       const trackInfo = await getCurrentTrack()
       if (trackInfo && musicInfo) {
-        delayUpdateMusicInfo(musicInfo, lyric)
+        delayUpdateMusicInfo(musicInfo)
       }
     }
   } else {
     const [duration, trackInfo] = await Promise.all([TrackPlayer.getDuration(), getCurrentTrack()])
     state.prevDuration = duration
     if (trackInfo && musicInfo) {
-      delayUpdateMusicInfo(musicInfo, lyric)
+      delayUpdateMusicInfo(musicInfo)
     }
   }
 }
@@ -218,44 +225,97 @@ export const playMusic = (musicInfo: LX.Player.PlayMusic, url: string, time: num
 // let musicId = null
 // let duration = 0
 let prevArtwork: string | undefined
-const updateMetaInfo = async (mInfo: LX.Player.MusicInfo, lyric?: string) => {
-  console.log('updateMetaInfo', lyric)
+
+/**
+ * 计算通知栏 / 媒体卡片 / 蓝牙需要显示的信息
+ * - 蓝牙歌词开启且当前有歌词行：主标题为歌词，副标题为“歌名 - 歌手”
+ * - 通知栏歌词开启且正在播放且有歌词行：主标题为歌名，副标题为当前歌词
+ * - 其他情况：主标题歌名，副标题歌手，专辑单独展示
+ */
+export const getNowPlayingDisplay = (mInfo: LX.Player.MusicInfo, isPlaying: boolean) => {
+  const name = mInfo.name || 'Unknow'
+  const singer = mInfo.singer ?? ''
+  const album = mInfo.album ?? ''
+  const line = notificationLyric.musicId == mInfo.id ? notificationLyric.line : ''
+  // 副标题：歌名 - 歌手；歌名里已包含歌手名时不再重复追加
+  const subtitle = singer && !name.includes(singer) ? `${name} - ${singer}` : name
+  // 有当前歌词行时固定：主标题=歌词行（车机顶部胶囊只显示主标题），副标题=歌名(歌手)
+  // 不再依赖“蓝牙歌词”开关（老版本持久化可能为关闭，会导致主副标题颠倒、胶囊无歌词）
+  if (line) {
+    return {
+      title: line,
+      artist: subtitle,
+      album,
+    }
+  }
+  return { title: name, artist: singer, album }
+}
+
+const updateMetaInfo = async (mInfo: LX.Player.MusicInfo) => {
   state.isPlaying = await TrackPlayer.getState() == State.Playing
   let artwork = mInfo.pic ?? prevArtwork
   if (mInfo.pic) prevArtwork = mInfo.pic
   const widgetArtwork = artwork
   if (!settingState.setting['player.isShowNotificationImage']) artwork = undefined
-  let mainTitle: string
-  let artistText: string
-  if (!state.isPlaying || lyric == null) {
-    mainTitle = mInfo.name ?? 'Unknow'
-    artistText = `${mInfo.singer ?? 'Unknow'}${mInfo.album ? ` - ${mInfo.album}` : ''}`
-  } else {
-    mainTitle = lyric
-    artistText = `${mInfo.name}${mInfo.singer ? ` - ${mInfo.singer}` : ''}${mInfo.album ? ` - ${mInfo.album}` : ''}`
-  }
+  const display = getNowPlayingDisplay(mInfo, state.isPlaying)
   await TrackPlayer.updateNowPlayingMetadata({
-    title: mainTitle,
-    artist: artistText,
-    album: undefined, // Do not set subText to avoid duplicate song name in status bar
+    title: display.title,
+    artist: display.artist,
+    album: display.album || undefined,
     artwork,
-    duration: state.prevDuration || 0,
+    duration: Math.max(0, state.prevDuration || 0),
   }, state.isPlaying)
 
-  const realSongName = mInfo.name ?? 'Unknow'
-  const realSinger = mInfo.singer ?? ''
-  const realAlbum = mInfo.album ?? ''
   void TrackPlayer.updateNowPlayingTitles(
-    (state.prevDuration || 0) * 1000,
-    realSongName,
-    realSinger,
-    realAlbum,
+    Math.max(0, state.prevDuration || 0) * 1000,
+    display.title,
+    display.artist,
+    display.album,
   )
 
   // Update home screen widget
   const widgetTitle = mInfo.name ?? 'LX-N Music'
   const widgetArtist = mInfo.singer ? `${mInfo.singer}${mInfo.album ? ` · ${mInfo.album}` : ''}` : '未在播放'
   void updateWidget(widgetTitle, widgetArtist, state.isPlaying, widgetArtwork).catch(() => { })
+}
+
+/**
+ * 更新当前歌词行并同步到通知栏媒体卡片
+ */
+export const setNotificationLyricLine = (line: string) => {
+  const value = line ?? ''
+  const musicId = playerState.musicInfo.id
+  if (notificationLyric.line === value && notificationLyric.musicId === musicId) return
+  notificationLyric.line = value
+  notificationLyric.musicId = musicId
+  // 通知 GWM 车机桥接等监听者：当前歌词行变了，需要立即刷新媒体标题
+  global.app_event.notificationLyricUpdated()
+  const setting = settingState.setting
+  if (!setting['player.isShowNotificationLyric'] && !setting['player.isShowBluetoothLyric']) return
+  refreshNotificationNowPlaying()
+}
+
+/**
+ * 按当前播放信息与歌词行刷新通知栏媒体卡片
+ */
+export const refreshNotificationNowPlaying = () => {
+  const mInfo = playerState.musicInfo
+  if (!mInfo.id) return
+  const display = getNowPlayingDisplay(mInfo, playerState.isPlay)
+  void TrackPlayer.updateNowPlayingTitles(
+    Math.max(0, state.prevDuration || 0) * 1000,
+    display.title,
+    display.artist,
+    display.album,
+  )
+}
+
+/**
+ * 移除通知栏歌词行（切换歌曲 / 停止播放 / 关闭歌词时调用）
+ */
+export const clearNotificationLyricLine = () => {
+  notificationLyric.line = ''
+  notificationLyric.musicId = null
 }
 
 
@@ -308,7 +368,7 @@ const debounceUpdateMetaInfoTools = {
       return this.updateMetaPromise.then(() => {
         // console.log('run')
         if (this.musicInfo?.id === musicInfo.id) {
-          this.updateMetaPromise = updateMetaInfo(musicInfo, lyric)
+          this.updateMetaPromise = updateMetaInfo(musicInfo)
         }
       })
     })

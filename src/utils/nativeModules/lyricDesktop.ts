@@ -101,6 +101,24 @@ export const hideDesktopLyricView = async (): Promise<void> => {
 }
 
 /**
+ * show status bar lyric
+ */
+export const showStatusBarLyricView = async (options: {
+  textSize?: number
+  textColor?: string
+  bgColor?: string
+} = {}): Promise<void> => {
+  return LyricModule.showStatusBarLyric(options)
+}
+
+/**
+ * hide status bar lyric
+ */
+export const hideStatusBarLyricView = async (): Promise<void> => {
+  return LyricModule.hideStatusBarLyric()
+}
+
+/**
  * play lyric
  * @param {Number} time play time
  * @returns {Promise} Promise

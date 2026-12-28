@@ -16,30 +16,10 @@ import {
   showDesktopLyric,
   onLyricLinePlay,
   showRemoteLyric,
+  showStatusBarLyric,
 } from '@/core/desktopLyric'
-import playerState from '@/store/player/state'
-import { updateNowPlayingTitles } from '@/plugins/player/utils'
-import { setLastLyric } from '@/core/player/playInfo'
-import { state } from '@/plugins/player/playList'
-
-const updateRemoteLyric = async (lrc?: string) => {
-  setLastLyric(lrc)
-  if (lrc == null) {
-    void updateNowPlayingTitles(
-      (state.prevDuration || 0) * 1000,
-      playerState.musicInfo.name,
-      playerState.musicInfo.singer ?? '',
-      playerState.musicInfo.album ?? ''
-    )
-  } else {
-    void updateNowPlayingTitles(
-      (state.prevDuration || 0) * 1000,
-      lrc,
-      `${playerState.musicInfo.name}${playerState.musicInfo.singer ? ` - ${playerState.musicInfo.singer}` : ''}`,
-      playerState.musicInfo.album ?? ''
-    )
-  }
-}
+import { setNotificationLyricLine } from '@/plugins/player/playList'
+import { needLyricLineEvents } from '@/core/player/lyricNotify'
 
 export default async (setting: LX.AppSetting) => {
   await initLyricPlayer()
@@ -54,9 +34,17 @@ export default async (setting: LX.AppSetting) => {
       updateSetting({ 'desktopLyric.enable': false })
     })
   }
-  if (setting['player.isShowBluetoothLyric']) {
+  if (setting['statusBarLyric.enable']) {
+    showStatusBarLyric().catch(() => {
+      updateSetting({ 'statusBarLyric.enable': false })
+    })
+  }
+  if (needLyricLineEvents()) {
     showRemoteLyric(true).catch(() => {
-      updateSetting({ 'player.isShowBluetoothLyric': false })
+      updateSetting({
+        'player.isShowBluetoothLyric': false,
+        'player.isShowNotificationLyric': false,
+      })
     })
   }
   onDesktopLyricPositionChange((position) => {
@@ -70,13 +58,9 @@ export default async (setting: LX.AppSetting) => {
       updateSetting({ 'desktopLyric.isLock': isLock })
     }
   })
-  onLyricLinePlay(({ text, extendedLyrics }) => {
-    if (!settingState.setting['player.isShowBluetoothLyric']) return
-    if (!text && !state.isPlaying) {
-      void updateRemoteLyric()
-    } else {
-      void updateRemoteLyric(text)
-    }
+  onLyricLinePlay(({ text }) => {
+    if (!needLyricLineEvents()) return
+    setNotificationLyricLine(text ?? '')
   })
 
   global.app_event.on('play', play)

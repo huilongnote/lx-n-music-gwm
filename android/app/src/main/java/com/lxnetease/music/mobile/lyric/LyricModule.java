@@ -78,6 +78,23 @@ public class LyricModule extends ReactContextBaseJavaModule {
   }
 
   @ReactMethod
+  public void showStatusBarLyric(ReadableMap data, Promise promise) {
+    if (lyric == null) lyric = new Lyric(reactContext, isShowTranslation, isShowRoma, playbackRate);
+    try {
+      lyric.showStatusBarLyric(Arguments.toBundle(data), promise);
+    } catch (Exception e) {
+      Log.e("Lyric", "showStatusBarLyric: " + e.getMessage());
+      promise.reject(e);
+    }
+  }
+
+  @ReactMethod
+  public void hideStatusBarLyric(Promise promise) {
+    if (lyric != null) lyric.hideStatusBarLyric();
+    promise.resolve(null);
+  }
+
+  @ReactMethod
   public void setSendLyricTextEvent(boolean isSend, Promise promise) {
     if (lyric == null) lyric = new Lyric(reactContext, isShowTranslation, isShowRoma, playbackRate);
     lyric.setSendLyricTextEvent(isSend);

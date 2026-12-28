@@ -1,6 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Android 11+ 包可见性：需要与车机多媒体播放器（媒体联盟服务）交互 -->
+    <queries>
+        <package android:name="com.gwm.app.media.union" />
+    </queries>
+
     <!-- 获取读写外置存储权限 -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
@@ -10,6 +15,10 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Android 13+ 通知运行时权限，媒体播放通知需要 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 14+ 媒体播放前台服务类型权限 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <application
       android:name=".MainApplication"
@@ -21,6 +30,43 @@
       android:allowBackup="false"
       android:theme="@style/AppTheme"
       tools:targetApi="n">
+
+      <!-- 长城车机「多媒体播放器 / 媒体联盟」(com.gwm.app.media.union) 白名单入口：
+           声明 support_minibar=1 后，union 会把本应用加入第三方媒体白名单，
+           自动聚合标准 MediaSession（歌名、歌手、封面、进度、队列、控制命令），
+           并转发到仪表盘、左上胶囊、首页媒体卡片与播放卡片 -->
+      <meta-data
+        android:name="support_minibar"
+        android:value="1" />
+      <!-- 车机媒体识别：伪装酷狗车机版 com.kugou.android.auto 的应用级媒体元数据（此前验证有效的方案） -->
+      <meta-data
+        android:name="MediaSessionServiceName"
+        android:value="com.kugou.framework.player.MediaService" />
+      <meta-data
+        android:name="MediaControllerTag"
+        android:value="Kugou_Media" />
+      <meta-data
+        android:name="media.type"
+        android:value="music:酷狗音乐,KUGOU_MUSIC,酷狗" />
+      <meta-data
+        android:name="media.command"
+        android:value="open.history;play.history;open.collection;play.collection;open.playing" />
+      <meta-data
+        android:name="media.package"
+        android:value="com.kugou.android.auto" />
+      <meta-data
+        android:name="media.service"
+        android:value="com.kugou.framework.player.MediaService" />
+      <meta-data
+        android:name="media.music"
+        android:resource="@mipmap/ic_launcher" />
+      <meta-data
+        android:name="media.audio"
+        android:resource="@mipmap/ic_launcher" />
+      <meta-data
+        android:name="media.radio"
+        android:resource="@mipmap/ic_launcher" />
+
       <activity
         android:name=".MainActivity"
         android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
@@ -31,6 +77,16 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
+        <!-- 长城车机：声明主界面支持分屏 / 小窗 / 全屏 -->
+        <meta-data
+          android:name="windowingMode"
+          android:value="split|freeform|fullscreen" />
+        <meta-data
+          android:name="decorTransition"
+          android:value="true" />
+        <meta-data
+          android:name="distractionOptimized"
+          android:value="true" />
         <intent-filter>
           <action android:name="android.intent.action.VIEW" />
           <category android:name="android.intent.category.DEFAULT" />
@@ -108,6 +164,42 @@
           android:name="android.support.FILE_PROVIDER_PATHS"
           android:resource="@xml/file_paths" />
       </provider>
+
+      <!-- 合并 TrackPlayer 的 MusicService，补充媒体播放前台服务类型（Android 14+ 要求） -->
+      <service
+        android:name="com.guichaguri.trackplayer.service.MusicService"
+        android:foregroundServiceType="mediaPlayback" />
+
+      <!-- 车机媒体源服务：组件名伪装成酷狗车机版 com.kugou.framework.player.MediaService，
+           同时声明标准 MediaBrowserService 与 GWM 私有协议两种 action -->
+      <service
+        android:name="com.kugou.framework.player.MediaService"
+        android:exported="true"
+        android:enabled="true">
+        <intent-filter>
+          <action android:name="android.media.browse.MediaBrowserService" />
+        </intent-filter>
+        <intent-filter>
+          <action android:name="com.gwm.app.media.action.session" />
+          <category android:name="com.gwm.app.media.server" />
+        </intent-filter>
+        <meta-data android:name="mediaType" android:value="19" />
+        <meta-data android:name="mediaMark" android:value="audio" />
+        <meta-data android:name="mediaAttr" android:value="all" />
+        <meta-data android:name="defaultSourceGroup" android:value="1" />
+        <meta-data android:name="channelType" android:value="2" />
+      </service>
+
+      <!-- 方向盘 / 车机媒体面板媒体按键：与酷狗车机版一样以最高优先级静态接收 MEDIA_BUTTON 广播 -->
+      <receiver
+        android:name="com.lxnetease.music.mobile.gwm.MediaButtonReceiver"
+        android:enabled="true"
+        android:exported="true">
+        <intent-filter android:priority="2147483647">
+          <action android:name="android.intent.action.MEDIA_BUTTON" />
+          <category android:name="android.intent.category.DEFAULT" />
+        </intent-filter>
+      </receiver>
 
       <!-- Music Widget -->
       <receiver

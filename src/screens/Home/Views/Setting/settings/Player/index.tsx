@@ -7,6 +7,8 @@ import IsHandleAudioFocus from './IsHandleAudioFocus'
 import IsEnableAudioOffload from './IsEnableAudioOffload'
 import IsAutoCleanPlayedList from './IsAutoCleanPlayedList'
 import IsShowBluetoothLyric from './IsShowBluetoothLyric'
+import IsShowNotificationLyric from './IsShowNotificationLyric'
+import IsShowStatusBarLyric from './IsShowStatusBarLyric'
 import IsShowNotificationImage from './IsShowNotificationImage'
 import IsShowLyricTranslation from './IsShowLyricTranslation'
 import IsShowLyricRoma from './IsShowLyricRoma'
@@ -24,6 +26,8 @@ export default memo(() => {
       <IsHandleAudioFocus />
       <IsEnableAudioOffload />
       <IsShowBluetoothLyric />
+      <IsShowNotificationLyric />
+      <IsShowStatusBarLyric />
       <IsShowLyricTranslation />
       <IsShowLyricRoma />
       <IsS2T />

@@ -110,7 +110,7 @@ android {
 
     namespace "com.lxnetease.music.mobile"
     defaultConfig {
-        applicationId "com.lxnetease.music.mobile"
+        applicationId "com.kugou.android.auto"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode verCode
@@ -121,7 +121,7 @@ android {
         abi {
             reset()
             enable enableSeparateBuildPerCPUArchitecture
-            universalApk true  // If true, also generate a universal APK
+            universalApk false  // 只出 arm64-v8a 单包（车机为 arm64-v8a）
             include (*reactNativeArchitectures())
         }
     }
@@ -198,6 +198,10 @@ dependencies {
     // implementation "androidx.javascriptengine:javascriptengine:1.0.0-alpha07"
     // implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
     implementation 'wang.harlon.quickjs:wrapper-android:2.4.0'
+    // GWM 车机媒体中心协议（MediaBrowserServiceCompat / MediaSessionCompat）
+    implementation "androidx.media:media:1.7.0"
+    // GWM 会话封面加载（与 track-player 使用同一版本，已在依赖缓存中）
+    implementation "com.github.bumptech.glide:glide:4.15.1"
 
   if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

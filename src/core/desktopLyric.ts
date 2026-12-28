@@ -1,6 +1,8 @@
 import {
   hideDesktopLyricView,
   showDesktopLyricView,
+  showStatusBarLyricView,
+  hideStatusBarLyricView,
   setSendLyricTextEvent,
   setLyric,
   play,
@@ -30,6 +32,26 @@ import { getPosition } from '@/plugins/player'
 import { windowSizeTools } from "@/utils/windowSizeTools.ts";
 import { updateSetting } from "@/core/common.ts";
 export { onLyricLinePlay } from '@/utils/nativeModules/lyricDesktop'
+
+/**
+ * 将当前歌曲歌词同步到原生歌词播放器
+ */
+const pushLyricToNative = async () => {
+  const setting = settingState.setting
+  let lrc = playerState.musicInfo.lrc ?? ''
+  let tlrc = playerState.musicInfo.tlrc ?? ''
+  let rlrc = playerState.musicInfo.rlrc ?? ''
+  if (setting['player.isS2t']) {
+    lrc = tranditionalize(lrc)
+    tlrc = tranditionalize(tlrc)
+  }
+  await setLyric(lrc, tlrc, rlrc)
+  if (playerState.isPlay && !global.lx.gettingUrlId) {
+    void getPosition().then((position) => {
+      void play(position * 1000)
+    })
+  }
+}
 
 export const showDesktopLyric = async () => {
   const setting = settingState.setting
@@ -69,23 +91,30 @@ export const showDesktopLyric = async () => {
     textPositionX: setting['desktopLyric.textPosition.x'],
     textPositionY: setting['desktopLyric.textPosition.y'],
   })
-  let lrc = playerState.musicInfo.lrc ?? ''
-  let tlrc = playerState.musicInfo.tlrc ?? ''
-  let rlrc = playerState.musicInfo.rlrc ?? ''
-  if (setting['player.isS2t']) {
-    lrc = tranditionalize(lrc)
-    tlrc = tranditionalize(tlrc)
-  }
-  await setLyric(lrc, tlrc, rlrc)
-  if (playerState.isPlay && !global.lx.gettingUrlId) {
-    void getPosition().then((position) => {
-      void play(position * 1000)
-    })
-  }
+  await pushLyricToNative()
 }
 
 export const hideDesktopLyric = async () => {
   return hideDesktopLyricView()
+}
+
+/**
+ * 显示状态栏悬浮歌词
+ */
+export const showStatusBarLyric = async () => {
+  await showStatusBarLyricView({
+    textSize: 13,
+    textColor: '#ffffff',
+    bgColor: 'rgba(0, 0, 0, 0.55)',
+  })
+  await pushLyricToNative()
+}
+
+/**
+ * 隐藏状态栏悬浮歌词
+ */
+export const hideStatusBarLyric = async () => {
+  return hideStatusBarLyricView()
 }
 
 export const playDesktopLyric = play
@@ -130,18 +159,6 @@ export const onDesktopLyricLockChange = onLockChange
 export const showRemoteLyric = async (isSend: boolean) => {
   await setSendLyricTextEvent(isSend)
   if (isSend) {
-    let lrc = playerState.musicInfo.lrc ?? ''
-    let tlrc = playerState.musicInfo.tlrc ?? ''
-    let rlrc = playerState.musicInfo.rlrc ?? ''
-    if (settingState.setting['player.isS2t']) {
-      lrc = tranditionalize(lrc)
-      tlrc = tranditionalize(tlrc)
-    }
-    await setLyric(lrc, tlrc, rlrc)
-    if (playerState.isPlay && !global.lx.gettingUrlId) {
-      void getPosition().then((position) => {
-        void play(position * 1000)
-      })
-    }
+    await pushLyricToNative()
   }
 }

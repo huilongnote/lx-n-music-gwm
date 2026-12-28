@@ -19,6 +19,7 @@ import java.util.Objects;
 
 public class Lyric extends LyricPlayer {
   LyricView lyricView = null;
+  StatusBarLyricView statusBarLyricView = null;
   LyricEvent lyricEvent = null;
   ReactApplicationContext reactAppContext;
 
@@ -29,6 +30,7 @@ public class Lyric extends LyricPlayer {
   boolean isShowTranslation;
   boolean isShowRoma;
   boolean isShowLyricView = false;
+  boolean isShowStatusBarLyric = false;
   boolean isSendLyricTextEvent = false;
   boolean isScreenOff = false;
   String lyricText = "";
@@ -104,7 +106,7 @@ public class Lyric extends LyricPlayer {
   // }
 
   private boolean isDisableAutoPause() {
-    return !isRunPlayer || isSendLyricTextEvent;
+    return !isRunPlayer || isSendLyricTextEvent || isShowStatusBarLyric;
   }
   private void handleScreenOff() {
     isScreenOff = true;
@@ -123,7 +125,7 @@ public class Lyric extends LyricPlayer {
   }
 
   private void pausePlayer() {
-    if (!isRunPlayer || isShowLyricView || isSendLyricTextEvent) return;
+    if (!isRunPlayer || isShowLyricView || isShowStatusBarLyric || isSendLyricTextEvent) return;
     isRunPlayer = false;
     this.pause();
   }
@@ -131,6 +133,9 @@ public class Lyric extends LyricPlayer {
   private void setCurrentLyric(String lyric, ArrayList<String> extendedLyrics) {
     if (isShowLyricView && !isScreenOff && lyricView != null) {
       lyricView.setLyric(lyric, extendedLyrics);
+    }
+    if (isShowStatusBarLyric && statusBarLyricView != null) {
+      statusBarLyricView.setLyric(lyric);
     }
     if (isSendLyricTextEvent) {
       WritableMap params = Arguments.createMap();
@@ -149,6 +154,31 @@ public class Lyric extends LyricPlayer {
       }
     }
     setCurrentLyric("", new ArrayList<>(0));
+  }
+
+  public void showStatusBarLyric(Bundle options, Promise promise) {
+    if (lyricEvent == null) lyricEvent = new LyricEvent(reactAppContext);
+    if (statusBarLyricView == null) statusBarLyricView = new StatusBarLyricView(reactAppContext);
+    statusBarLyricView.setOptions(options);
+    if (!isShowStatusBarLyric) {
+      statusBarLyricView.show();
+      isShowStatusBarLyric = true;
+      isRunPlayer = true;
+    }
+    if (lines.size() > 0) {
+      handleGetCurrentLyric(lastLine);
+    }
+    promise.resolve(null);
+  }
+
+  public void hideStatusBarLyric() {
+    if (!isShowStatusBarLyric) return;
+    isShowStatusBarLyric = false;
+    if (statusBarLyricView != null) {
+      statusBarLyricView.destroy();
+      statusBarLyricView = null;
+    }
+    pausePlayer();
   }
 
   public void setSendLyricTextEvent(boolean isSend) {

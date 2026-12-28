@@ -8,6 +8,8 @@ import initPlayHistory from './playHistory'
 import initPreloadNextMusic from './preloadNextMusic'
 import initLyric from './lyric'
 import initMediaVolume from './mediaVolume'
+import { ensureCarMediaCenter } from '@/utils/nativeModules/carMedia'
+import { initGwmMedia } from '@/core/player/gwmMedia'
 
 export default async (setting: LX.AppSetting) => {
   await initPlayer(setting)
@@ -20,4 +22,6 @@ export default async (setting: LX.AppSetting) => {
   initPlayHistory()
   initPreloadNextMusic()
   initMediaVolume()
+  ensureCarMediaCenter()
+  initGwmMedia()
 }

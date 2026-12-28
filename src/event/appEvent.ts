@@ -146,6 +146,11 @@ export class AppEvent extends Event {
     this.emit('lyricUpdated')
   }
 
+  // 当前显示的歌词行变化（通知/媒体卡片/车机标题同步刷新）
+  notificationLyricUpdated() {
+    this.emit('notificationLyricUpdated')
+  }
+
   // 更新歌词偏移
   lyricOffsetUpdate() {
     this.emit('lyricOffsetUpdate')

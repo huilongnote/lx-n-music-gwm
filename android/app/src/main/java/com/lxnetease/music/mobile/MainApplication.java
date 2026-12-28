@@ -10,7 +10,10 @@ import com.reactnativenavigation.react.NavigationReactNativeHost;
 import java.util.List;
 
 import com.lxnetease.music.mobile.cache.CachePackage;
+import com.lxnetease.music.mobile.carmedia.CarMediaPackage;
 import com.lxnetease.music.mobile.crypto.CryptoPackage;
+import com.lxnetease.music.mobile.gwm.GwmMediaPackage;
+import com.lxnetease.music.mobile.gwm.GwmMediaService;
 import com.lxnetease.music.mobile.lyric.LyricPackage;
 import com.lxnetease.music.mobile.userApi.UserApiPackage;
 import com.lxnetease.music.mobile.utils.UtilsPackage;
@@ -37,6 +40,8 @@ public class MainApplication extends NavigationApplication {
           packages.add(new CryptoPackage());
           packages.add(new UserApiPackage());
           packages.add(new WidgetPackage());
+          packages.add(new CarMediaPackage());
+          packages.add(new GwmMediaPackage());
           return packages;
         }
 
@@ -70,5 +75,6 @@ public class MainApplication extends NavigationApplication {
       DefaultNewArchitectureEntryPoint.load();
     }
     ReactNativeFlipper.initializeFlipper(this, getReactNativeHost().getReactInstanceManager());
+    GwmMediaService.start(this);
   }
 }

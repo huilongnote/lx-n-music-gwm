@@ -10,13 +10,11 @@ export default async (setting: LX.AppSetting) => {
 
   if (!lang || !global.i18n.availableLocales.includes(lang)) {
     const deviceLanguage = (await getDeviceLanguage()).toLowerCase()
-    if (
-      typeof deviceLanguage == 'string' &&
-      global.i18n.availableLocales.includes(deviceLanguage as I18n['locale'])
-    ) {
-      lang = deviceLanguage as I18n['locale']
+    // 默认统一使用简体中文：仅当设备语言本身就是中文（简体/繁体）时才跟随系统，避免车机英文系统把界面显示成英文
+    if (deviceLanguage === 'zh_tw') {
+      lang = 'zh_tw'
     } else {
-      lang = 'en_us'
+      lang = 'zh_cn'
     }
     updateSetting({ 'common.langId': lang })
   }

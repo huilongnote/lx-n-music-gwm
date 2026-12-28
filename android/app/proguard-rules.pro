@@ -24,3 +24,9 @@
   **[] $VALUES;
   public *;
 }
+
+# 车机命令兜底：GwmMediaService 通过反射经 MusicBinder 控制 TrackPlayer 播放器
+-keep class com.guichaguri.trackplayer.service.MusicBinder { *; }
+-keep class com.guichaguri.trackplayer.service.MusicService { *; }
+-keep class com.guichaguri.trackplayer.service.player.ExoPlayback { *; }
+-keep class * extends com.guichaguri.trackplayer.service.player.ExoPlayback { *; }
