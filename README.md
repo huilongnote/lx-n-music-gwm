@@ -1,12 +1,61 @@
 <p align="center"><a href="https://github.com/lyswhut/lx-music-mobile"><img width="200" src="https://github.com/lyswhut/lx-music-mobile/blob/master/doc/images/icon.png" alt="lx-music logo"></a></p>
 
-<h1 align="center">LX-N Music 移动版</h1>
+<h1 align="center">LX-N Music 车机适配版（GWM 车机）</h1>
 
-<p align="center">
-  <a href="https://github.com/souvenp/lx-netease-music-mobile/releases"><img src="https://img.shields.io/github/release/souvenp/lx-netease-music-mobile" alt="Release version"></a>
-  <a href="https://github.com/souvenp/lx-netease-music-mobile/actions/workflows/release.yml"><img src="https://github.com/souvenp/lx-netease-music-mobile/workflows/Build/badge.svg" alt="Build status"></a>
-  <a href="https://github.com/facebook/react-native"><img src="https://img.shields.io/github/package-json/dependency-version/souvenp/lx-netease-music-mobile/react-native/master" alt="React native version"></a>
-</p>
+<p align="center">基于 <a href="https://github.com/souvenp/lx-netease-music-mobile">souvenp/lx-netease-music-mobile</a> v1.8.88（<code>2048457</code>）的第三方网易云音乐播放器，针对长城 GWM 车机做了媒体中心适配。</p>
+
+## 简介
+
+原版 LX-N Music 在长城 GWM 车机上会出现「媒体卡片 / 仪表 / 胶囊显示未在播放、无歌词、方向盘按键无效」等问题。本仓库在原版基础上做了一层车机适配，最终效果（build15 实车确认）：
+
+- 仪表盘 / 顶部胶囊 / 首页媒体卡片显示封面、**实时歌词行（主标题）**、`歌名 - 歌手`（副标题）与播放进度；
+- 后台播放或切到导航等其它应用后，歌词仍由原生定时器持续推进，不会卡在某一行；
+- 方向盘按键可用：播放/暂停、上一曲、下一曲、快退/快进（±10s）；
+- 车机媒体中心 / union 的播放暂停、切歌、拖动进度、点开应用均可用；
+- 通用改进：通知栏播放卡片歌词（含 Android 13+ 通知权限引导）、状态栏悬浮歌词（设置中可开关）、默认简体中文、仅打包 `arm64-v8a`。
+
+## 实现要点
+
+1. **伪装成酷狗车机版**：`applicationId = com.kugou.android.auto`，媒体服务组件 `com.kugou.framework.player.MediaService`，`MediaSession` tag/rootId `Kugou_Media`，应用级 `media.*` 元数据，让 GWM 媒体中心把本应用当作已知媒体源接入。
+2. **GWM 私有媒体协议桥 `GwmMediaService`**：向车机发 `METADATA_CHANGED`（含内嵌歌词）、`PLAYBACK_STATE`、`POSITION_CHANGED_EVENT`、`PLAYER_ACTIVE_EVENT`，同时维护标准 `MediaMetadataCompat / PlaybackStateCompat`；接收车机下发的 `CONTROLLER_COMMAND_MEDIA_*` 命令（含方向盘 `CONTROLLER_COMMAND_MEDIA_KEY_EVENT`）。
+3. **原生歌词引擎**：JS 只在歌曲/歌词变化时下一次整首歌词，之后由服务内 250ms 原生定时器按播放进度推算当前歌词行并刷新标题与 GWM JSON，JS 线程被后台冻结时歌词也会继续走；车机控制命令若 JS 未响应，450ms 后原生通过 `MusicBinder → ExoPlayback` 反射兜底播放/暂停/拖动。
+4. **主动唤醒 union 聚合器**：发 `PACKAGE_METADATA_CHANGED` 广播 + `startService(UnionControlService / MediaWidgetService)`，让不常驻的「多媒体播放器」重新扫描并订阅本应用的会话。
+
+完整的改动清单、协议字段与原理串讲见 **[docs/lx-n-music-project-summary.md](docs/lx-n-music-project-summary.md)**。
+
+## 安装
+
+- 适用：长城 GWM 车机（Android 11 / arm64-v8a / 1920×1080）；普通 Android 手机也可安装（通知栏歌词、状态栏歌词为通用改进）。
+- 包名已改为 `com.kugou.android.auto`，**安装前需先卸载车机上的真实酷狗音乐**，以及与旧包名不同的 LX-N。
+- 车机需存在「多媒体播放器」（`com.gwm.app.media.union`）。
+- 重新安装会清空应用数据。
+- APK 见 [Releases](https://github.com/huilongnote/lx-n-music-gwm/releases)。
+
+## 构建
+
+环境：Node.js ≥ 18、JDK 17、Android SDK。
+
+```bash
+npm install                 # postinstall 会自动执行 patchNotification.cjs 等补丁脚本
+cd android
+./gradlew :app:assembleRelease
+```
+
+产物：`android/app/build/outputs/apk/release/lx-netease-music-mobile-v1.8.88-arm64-v8a.apk`。
+
+> `patchNotification.cjs` 修改的是 `node_modules` 里的 react-native-track-player，重装依赖或清缓存后需重新 `npm install`（或手动 `node patchNotification.cjs`），否则通知栏歌词、点击通知回应用、前台服务修复会丢失。
+
+## 上游与致谢
+
+- 上游：[souvenp/lx-netease-music-mobile](https://github.com/souvenp/lx-netease-music-mobile)（基线 v1.8.88 / `2048457`）
+- 更上游：[lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile)、[ikunshare/ikun-music-mobile](https://github.com/ikunshare/ikun-music-mobile)
+- 许可证：[Apache-2.0](LICENSE)
+
+---
+
+## 上游说明与更新记录
+
+（以下为上游 README 原文）
 
 <p align="center">一个基于 React Native 开发的音乐软件</p>
 
