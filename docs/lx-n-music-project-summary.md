@@ -87,7 +87,8 @@
 - 新增**伪装媒体服务**：`com.kugou.framework.player.MediaService`（`exported=true`），双重 intent-filter：
   - `android.media.browse.MediaBrowserService`
   - `com.gwm.app.media.action.session` + category `com.gwm.app.media.server`
-  - 元数据：`mediaType=19`、`mediaMark=audio`、`mediaAttr=all`、`defaultSourceGroup=1`、`channelType=2`（与网易云车机版同款）。
+  - 元数据：`mediaType=16`、`mediaMark=audio`、`mediaAttr=all`、`defaultSourceGroup=1`、`channelType=2`。
+  - `mediaType` 是 union 媒体源槽位编号（`MediaTypes`：16=KUGOU、19=NETEASE_MUSIC、17=QQ_MUSIC…），早期照搬网易云车机版写成 19，会占掉网易云的槽位，车机仪表盘/胶囊因此把它显示成网易云音乐；改为 16（酷狗）后即显示为酷狗源。
 - 新增静态广播接收器 `com.lxnetease.music.mobile.gwm.MediaButtonReceiver`：`MEDIA_BUTTON`，`priority=2147483647`，`exported=true`。
 
 ### 3.3 原生入口
@@ -160,7 +161,7 @@
 | 应用包名 | `com.kugou.android.auto` | 伪装成酷狗车机版（需先卸载真实酷狗） |
 | 媒体服务组件 | `com.kugou.framework.player.MediaService` | 伪装组件名；继承自 `GwmMediaService` |
 | 服务 action | `android.media.browse.MediaBrowserService`；`com.gwm.app.media.action.session` + category `com.gwm.app.media.server` | 同时满足标准 MediaBrowser 与 GWM 私有协议 |
-| 服务 meta-data | `mediaType=19`、`mediaMark=audio`、`mediaAttr=all`、`defaultSourceGroup=1`、`channelType=2` | 参照网易云车机版的服务元数据 |
+| 服务 meta-data | `mediaType=16`（KUGOU；勿用 19，那是 NETEASE_MUSIC 的槽位）、`mediaMark=audio`、`mediaAttr=all`、`defaultSourceGroup=1`、`channelType=2` | 参照网易云车机版的服务元数据；`mediaType` 决定在 union 中占用哪个媒体源槽位（`MediaServiceKit` 以 `mediaType` 为 key） |
 | 应用 meta-data | `MediaSessionServiceName`、`MediaControllerTag=Kugou_Media`、`media.type/command/package/service/music/audio/radio`、`support_minibar=1` | 参照酷狗车机版；`support_minibar=1` 为 union 白名单备用字段 |
 | 会话标识 | `MediaSessionCompat` tag=`Kugou_Media`，`onGetRoot` rootId=`Kugou_Media` | 酷狗同款会话标识 |
 | 媒体包名声明 | `GwmMetadata.pkg="com.kugou.android.auto"` | 车机按 `pkg` 识别来源 |
@@ -314,5 +315,6 @@ JS/TS（`src/`）：
 - 方向盘 `下一曲/上一曲` 只能发 JS（需要联网取播放链接），JS 被系统冻结时可能无响应；`播放/暂停/快退快进/seek` 有原生兜底。
 - 车机封面含网易云角标，build12 曾去掉封面，build13 按要求恢复；现版本仍显示带角标封面。
 - `support_minibar=1` 与 union 唤醒逻辑在实车最终方案里不是关键路径（酷狗伪装已命中），保留作为兼容/回退；`diag()` 的 Toast 已在 build15 去掉，只留 `Log.d`（tag `LxnGwmMedia`、`LxnCarMedia`）。
+- 仪表盘/胶囊把本应用显示成「网易云音乐」的原因：服务 meta-data `mediaType` 曾照搬网易云车机版写成 `19`（union `MediaTypes.NETEASE_MUSIC`），而 union 的 `MediaServiceKit` 以 `mediaType` 为 key 注册媒体源（`mServices.put(mediaType, info)`），所以占用了网易云的槽位；改为 `16`（`MediaTypes.KUGOU`）即可显示为酷狗源。
 - 构建环境：JDK 17；在 `android/` 执行 `./gradlew :app:assembleRelease`（Maven Central 慢时可加阿里云镜像 init script 与 `--offline`）；产物 `android/app/build/outputs/apk/release/lx-netease-music-mobile-v1.8.88-arm64-v8a.apk`。
 - 任务边界：`android/carhome`（five 桌面）、`android/cartest`（车控测试）与本应用互不依赖，未纳入本仓库；发布 LX-N 只构建 `:app` 模块。

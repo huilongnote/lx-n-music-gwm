@@ -183,7 +183,9 @@
           <action android:name="com.gwm.app.media.action.session" />
           <category android:name="com.gwm.app.media.server" />
         </intent-filter>
-        <meta-data android:name="mediaType" android:value="19" />
+        <!-- mediaType 是 union 媒体源槽位编号（MediaTypes：16=KUGOU，19=NETEASE_MUSIC），
+             用 19 会占掉网易云的槽位，仪表盘/胶囊会显示成网易云音乐 -->
+        <meta-data android:name="mediaType" android:value="16" />
         <meta-data android:name="mediaMark" android:value="audio" />
         <meta-data android:name="mediaAttr" android:value="all" />
         <meta-data android:name="defaultSourceGroup" android:value="1" />
